@@ -6,6 +6,9 @@ on:
 permissions:
   contents: write
 
+env:
+  ANDROID_USER_HOME: /home/runner/.android
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -91,7 +94,7 @@ jobs:
       - name: Reprendre la cle de signature
         run: |
           mkdir -p ~/.android
-          if [ -f debug.keystore ]; then cp debug.keystore ~/.android/debug.keystore; fi
+          if [ -f debug.keystore ]; then cp debug.keystore ~/.android/debug.keystore; else keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"; fi
 
       - name: Construire l APK
         run: |
