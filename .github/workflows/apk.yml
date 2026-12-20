@@ -1,0 +1,63 @@
+name: Build APK Isy et Deby
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Creer le projet Capacitor
+        run: |
+          mkdir app && cd app
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          mkdir www
+          cp ../index.html www/index.html
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.isy.deby",
+            "appName": "Isy et Deby",
+            "webDir": "www",
+            "server": { "url": "https://leamsiking37-sketch.github.io/isy-deby/" }
+          }
+          JSON
+          npx cap add android
+          sed -i 's|<string name="app_name">.*</string>|<string name="app_name">Isy \&amp; Deby</string>|' android/app/src/main/res/values/strings.xml
+          sed -i 's|<string name="title_activity_main">.*</string>|<string name="title_activity_main">Isy \&amp; Deby</string>|' android/app/src/main/res/values/strings.xml
+
+      - name: Icone
+        run: |
+          if [ -f icon.png ] && command -v convert >/dev/null; then
+            RES=app/android/app/src/main/res
+            rm -rf $RES/mipmap-anydpi-v26
+            for p in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+              D=${p%%:*}; N=${p##*:}
+              convert icon.png -resize ${N}x${N} $RES/mipmap-$D/ic_launcher.png
+              convert icon.png -resize ${N}x${N} $RES/mipmap-$D/ic_launcher_round.png
+            done
+          else
+            echo "Icone par defaut"
+          fi
+
+      - name: Construire l APK
+        run: |
+          cd app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isy-deby-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
